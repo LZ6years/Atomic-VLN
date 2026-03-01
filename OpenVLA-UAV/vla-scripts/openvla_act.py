@@ -1,0 +1,281 @@
+﻿"""
+实时动作执行脚本：加载 OpenVLA 模型，提供 HTTP 服务并返回动作。
+新增：/spilt_instr（兼容 /split_instr）接口，用于将长导航指令切分为子目标。
+"""
+
+import base64
+import logging
+import os
+import sys
+import time
+from io import BytesIO
+from pathlib import Path
+
+import numpy as np
+import torch
+from flask import Flask, jsonify, request
+from PIL import Image
+from transformers import AutoModelForVision2Seq, AutoProcessor
+
+# 兼容从不同工作目录启动脚本
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+sys.path.append(str(PROJECT_ROOT))
+sys.path.append(str(SCRIPT_DIR))
+
+from instruction_splitter import OpenAIInstructionSplitter
+from traj_data_loader import get_instruction_by_trajectory_id, load_trajectory_instructions
+
+log = logging.getLogger(__name__)
+
+
+class OpenVLAActionAgent:
+    def __init__(self, cfg):
+        # Device setup
+        self.cfg = cfg
+        self.gpu_id = cfg.get("gpu_id", 0)
+        self.device = torch.device(f"cuda:{self.gpu_id}")
+
+        # Load model and processor
+        self.model_path = cfg.get("model_path")
+        log.info(f"Loading model: {self.model_path}")
+
+        self.processor = AutoProcessor.from_pretrained(
+            self.model_path,
+            trust_remote_code=True,
+        )
+        log.info(f"Processor type: {type(self.processor)}")
+
+        self.model = AutoModelForVision2Seq.from_pretrained(
+            self.model_path,
+            attn_implementation="flash_attention_2",
+            torch_dtype=torch.bfloat16,
+            low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        ).to(self.device)
+        log.info(f"VLA model type: {type(self.model)}")
+
+        self.model.eval()
+
+        # Setup HTTP server
+        self.app = Flask(__name__)
+        self.port = cfg.get("http_port", 5000)
+
+        # Other configurations
+        self.unnorm_key = cfg.get("unnorm_key", "sim")
+        self.do_sample = cfg.get("do_sample", False)
+
+        # 指令切分配置
+        self.test_data_dir = cfg.get("test_data_dir", str(PROJECT_ROOT / "test_data"))
+        self.instr_splitter = OpenAIInstructionSplitter(
+            api_key=cfg.get("openai_api_key", os.getenv("OPENAI_API_KEY", "")),
+            base_url=cfg.get("openai_base_url", os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")),
+            model=cfg.get("openai_model", os.getenv("OPENAI_MODEL", "gpt-4o-mini")),
+            timeout_sec=int(cfg.get("openai_timeout_sec", 60)),
+        )
+
+        self.setup_routes()
+
+    def setup_routes(self):
+        @self.app.route('/predict', methods=['POST'])
+        def predict():
+            try:
+                data = request.json
+
+                # Decode image
+                img_bytes = base64.b64decode(data["image"])
+                image = Image.open(BytesIO(img_bytes))
+
+                # Retrieve instruction and state
+                instruction = data["instr"]
+                proprio = np.array(data["proprio"], dtype=np.float32)
+                proprio_str = ','.join([str(round(x, 1)) for x in proprio])
+
+                # Build prompt
+                prompt = f"In: Current State: {proprio_str}, What action should the uav take to {instruction}?\nOut:"
+                log.info(f"Prompt: {prompt}")
+
+                start_time = time.time()
+                with torch.inference_mode():
+                    pred_action = self.act(image, prompt)
+                end_time = time.time()
+                log.info(f"Inference time: {end_time - start_time:.3f} seconds")
+
+                # Save raw prediction
+                pred_action = pred_action[None, :]
+                pred_action_ori = pred_action.copy()
+                log.info(f"Raw predicted action: {pred_action_ori}")
+
+                current_yaw = np.deg2rad(proprio[-1])
+                current_pos = proprio[0:3]
+                cos_yaw = np.cos(current_yaw)
+                sin_yaw = np.sin(current_yaw)
+                rot = np.array([
+                    [cos_yaw, -sin_yaw, 0],
+                    [sin_yaw, cos_yaw, 0],
+                    [0, 0, 1],
+                ])
+
+                pred_action[0, 0:3] = rot @ pred_action[0, 0:3]
+                pred_action[0, 0:3] = current_pos + pred_action[0, 0:3]
+                pred_action[0, -1] = pred_action[0, -1] + current_yaw
+
+                return jsonify({
+                    "status": "success",
+                    "action": pred_action.tolist(),
+                    "action_ori": pred_action_ori.tolist(),
+                    "message": "Action generated successfully",
+                })
+
+            except Exception as exc:
+                import traceback
+                traceback.print_exc()
+                return jsonify({
+                    "status": "error",
+                    "message": str(exc) + traceback.format_exc(),
+                }), 500
+
+        @self.app.route('/spilt_instr', methods=['POST'])
+        @self.app.route('/split_instr', methods=['POST'])
+        def split_instr():
+            """
+            说明：
+            - 用户请求里写的是 /spilt_instr，这里保留。
+            - 额外兼容 /split_instr，避免拼写误差。
+
+            入参 JSON 支持：
+            1. instruction: 直接传入一条长指令
+            2. trajectory_id: 从 test_data 中按轨迹 ID 取 instruction
+            3. all: 是否处理 test_data 下全部轨迹（默认 True）
+            """
+            try:
+                data = request.get_json(silent=True) or {}
+                instruction = (data.get("instruction") or "").strip()
+                trajectory_id = (data.get("trajectory_id") or "").strip()
+                split_all = bool(data.get("all", True))
+
+                # 模式 1：直接切分传入指令
+                if instruction:
+                    sub_goals = self.instr_splitter.split_instruction(instruction)
+                    return jsonify({
+                        "status": "success",
+                        "mode": "single_instruction",
+                        "instruction": instruction,
+                        "sub_goals": sub_goals,
+                        "numbered_text": self.to_numbered_text(sub_goals),
+                    })
+
+                # 模式 2：按 trajectory_id 读取 test_data
+                if trajectory_id:
+                    traj_instruction = get_instruction_by_trajectory_id(self.test_data_dir, trajectory_id)
+                    if not traj_instruction:
+                        return jsonify({
+                            "status": "error",
+                            "message": f"未找到 trajectory_id={trajectory_id} 对应指令",
+                        }), 404
+
+                    sub_goals = self.instr_splitter.split_instruction(traj_instruction)
+                    return jsonify({
+                        "status": "success",
+                        "mode": "single_trajectory",
+                        "trajectory_id": trajectory_id,
+                        "instruction": traj_instruction,
+                        "sub_goals": sub_goals,
+                        "numbered_text": self.to_numbered_text(sub_goals),
+                    })
+
+                # 模式 3：默认处理全部轨迹
+                if split_all:
+                    traj_map = load_trajectory_instructions(self.test_data_dir)
+                    results = []
+                    for traj_id, traj_instruction in traj_map.items():
+                        sub_goals = self.instr_splitter.split_instruction(traj_instruction)
+                        results.append({
+                            "trajectory_id": traj_id,
+                            "instruction": traj_instruction,
+                            "sub_goals": sub_goals,
+                            "numbered_text": self.to_numbered_text(sub_goals),
+                        })
+
+                    return jsonify({
+                        "status": "success",
+                        "mode": "all_trajectories",
+                        "test_data_dir": self.test_data_dir,
+                        "count": len(results),
+                        "results": results,
+                    })
+
+                return jsonify({"status": "error", "message": "未提供有效参数"}), 400
+
+            except Exception as exc:
+                import traceback
+                traceback.print_exc()
+                return jsonify({
+                    "status": "error",
+                    "message": str(exc),
+                    "traceback": traceback.format_exc(),
+                }), 500
+
+    def run(self):
+        """Start the HTTP server."""
+        log.info(f"Starting HTTP server on port {self.port}")
+        self.app.run(host='0.0.0.0', port=self.port)
+
+    def act(self, image, prompt):
+        """Run action inference.
+
+        Args:
+            image: PIL.Image instance
+            prompt: str, prompt text
+
+        Returns:
+            pred_action: [1, 4] numpy array, predicted action
+        """
+        inputs = self.processor(prompt, image)
+        inputs = inputs.to(self.device, dtype=torch.bfloat16)
+
+        pred_action = self.model.predict_action(
+            **inputs,
+            unnorm_key=self.unnorm_key,
+            do_sample=self.do_sample,
+        )
+        return pred_action
+
+    @staticmethod
+    def to_numbered_text(steps):
+        if not steps:
+            return ""
+        return "\n".join([f"{idx}、{txt}" for idx, txt in enumerate(steps, start=1)])
+
+
+def main():
+    # Configure logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    )
+
+    # Configuration
+    cfg = {
+        ## act_model 配置
+        "gpu_id": 0,
+        "model_path": "/home/Newdisk/wzq/UAV-Flow-main/model",  # Replace with the actual model path
+        "http_port": 5007,
+        "unnorm_key": "sim",
+        "do_sample": False,
+        
+        ## instruction_splitter model配置
+        "test_data_dir": r"W:\UAV-Flow-main\OpenVLA-UAV\test_data",
+        "openai_api_key": "OPENAI_API_KEY",  # TODO: 你可以直接填，也可以用环境变量 OPENAI_API_KEY
+        "openai_base_url": "https://api.openai.com/v1",
+        "openai_model": "gpt-4o-mini",
+        "openai_timeout_sec": 60,
+    }
+
+    # Create and run agent
+    agent = OpenVLAActionAgent(cfg)
+    agent.run()
+
+
+if __name__ == "__main__":
+    main()
