@@ -304,10 +304,13 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
                 break
             
             try:
-                action_poses = response.get('action')
+                action_poses = response.get('action_ori')
                 if not isinstance(action_poses, list) or len(action_poses) == 0:
                     logger.warning("Response 'action' is empty or invalid, stopping.")
                     break
+
+                logger.debug(f"Received {len(action_poses)} action poses: {action_poses}")
+
                 for i, action_pose in enumerate(action_poses):
                     if not (isinstance(action_pose, (list, tuple)) and len(action_pose) >= 4):
                         logger.warning(f"Invalid action element at {i}: {action_pose}")
@@ -334,9 +337,11 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
                             cv2.imwrite(DEBUG_IMAGE_PATH, image)
                         except Exception as e:
                             logger.debug(f"Failed to write debug image: {e}")
+
                     step_count += 1
                     trajectory_log.append({'state': [[relative_x, relative_y, relative_z], [0, relative_yaw, 0]]})
                     pose_now = [relative_x, relative_y, relative_z, relative_yaw]
+                    
                     if last_pose is not None:
                         diffs = [abs(a - b) for a, b in zip(pose_now, last_pose)]
                         if all(d < ACTION_SMALL_DELTA_POS for d in diffs[:3]) and diffs[3] < ACTION_SMALL_DELTA_YAW:

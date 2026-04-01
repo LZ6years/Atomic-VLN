@@ -1,4 +1,4 @@
-﻿"""
+"""
 指令切分模块：调用 OpenAI 兼容 Chat Completions 接口，
 把较长的导航 instruction 切成编号子目标（1、2、3...）。
 """
@@ -8,7 +8,9 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
-from typing import List
+from typing import List, Optional
+
+from openai_rate_limiter import OpenAIRateLimiter
 
 
 class OpenAIInstructionSplitter:
@@ -20,11 +22,13 @@ class OpenAIInstructionSplitter:
         base_url: str,
         model: str,
         timeout_sec: int = 60,
+        call_limiter: Optional[OpenAIRateLimiter] = None,
     ) -> None:
         self.api_key = (api_key or "").strip()
         self.base_url = (base_url or "").rstrip("/")
         self.model = (model or "").strip()
         self.timeout_sec = timeout_sec
+        self.call_limiter = call_limiter
 
     def split_instruction(self, instruction: str) -> List[str]:
         """对单条 instruction 做切分，返回子目标列表。"""
@@ -47,7 +51,7 @@ class OpenAIInstructionSplitter:
             # 兜底：模型没按编号格式输出时，按连接词和标点做轻量切分
             steps = self._fallback_split(instruction)
 
-        return steps[:max_steps]
+        return steps
 
     def _build_prompt(self, instruction: str) -> str:
         return (
@@ -57,6 +61,7 @@ class OpenAIInstructionSplitter:
             "1. 仅输出编号列表，不要解释；\n"
             "2. 每行一个子目标，格式固定为 `1、...`；\n"
             "3. 保持原始时序，不新增地标；\n"
+            "4. 保持英文的输出格式\n"
             f"原始指令：{instruction}"
         )
 
@@ -81,17 +86,21 @@ class OpenAIInstructionSplitter:
             method="POST",
         )
 
-        try:
+        def _do_request() -> str:
             with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
                 body = resp.read().decode("utf-8")
             data = json.loads(body)
-        except Exception as exc:
-            raise RuntimeError(f"调用 OpenAI 接口失败: {exc}") from exc
+            try:
+                return data["choices"][0]["message"]["content"].strip()
+            except Exception as exc:
+                raise RuntimeError(f"OpenAI 返回格式异常: {data}") from exc
 
         try:
-            return data["choices"][0]["message"]["content"].strip()
+            if self.call_limiter is not None:
+                return self.call_limiter.call(_do_request, tag="split_instruction")
+            return _do_request()
         except Exception as exc:
-            raise RuntimeError(f"OpenAI 返回格式异常: {data}") from exc
+            raise RuntimeError(f"调用 OpenAI 接口失败: {exc}") from exc
 
     def _parse_numbered_steps(self, text: str) -> List[str]:
         """解析 `1、` / `1.` / `1)` 等编号格式。"""

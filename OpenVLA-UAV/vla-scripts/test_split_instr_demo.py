@@ -12,7 +12,6 @@
    --host 127.0.0.1
    --port 5007
    --trajectory_id 335VBRURERYYZ1PYVCX3K9WVXVEE9U
-   --max_steps 10
 """
 
 from __future__ import annotations
@@ -42,7 +41,6 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1", type=str)
     parser.add_argument("--port", default=5007, type=int)
     parser.add_argument("--trajectory_id", default="", type=str)
-    parser.add_argument("--max_steps", default=12, type=int)
     parser.add_argument(
         "--test_data_dir",
         default=str(Path(__file__).resolve().parents[1] / "test_data"),
@@ -64,8 +62,7 @@ def main() -> None:
 
     url = f"http://{args.host}:{args.port}/spilt_instr"
     payload = {
-        "trajectory_id": trajectory_id,
-        "max_steps": args.max_steps,
+        "trajectory_id": trajectory_id
     }
 
     print("=" * 90)

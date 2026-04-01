@@ -1,0 +1,19 @@
+torchrun --standalone --nnodes 1 --nproc-per-node 8 vla-scripts/finetune_uav_grpo.py \
+  --vla_path /path/to/pretrained_openvla_model \
+  --data_root_dir /path/to/dataset \
+  --run_root_dir /path/to/run_name \
+  --adapter_tmp_dir /path/to/run_name/adapter-tmp \
+  --lora_rank 32 \
+  --batch_size 4 \
+  --grad_accumulation_steps 1 \
+  --learning_rate 5e-4 \
+  --image_aug False \
+  --save_steps 20000 \
+  --reward_lookahead_steps 5 \
+  --grpo_num_action_samples 4 \
+  --grpo_reward_weight_direction 1.0 \
+  --grpo_reward_weight_progress 1.0 \
+  --grpo_reward_weight_semantic 0.5 \
+  --grpo_policy_weight 1.0 \
+  --grpo_kl_weight 0.02 \
+  --supervised_loss_weight 0.2

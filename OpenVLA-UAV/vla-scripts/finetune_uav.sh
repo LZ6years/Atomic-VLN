@@ -1,10 +1,10 @@
-torchrun --standalone --nnodes 1 --nproc-per-node 8 vla-scripts/finetune_uav.py \
-  --vla_path /path/to/pretrained_openvla_model \
-  --data_root_dir /path/to/dataset \
-  --run_root_dir /path/to/run_name \
-  --adapter_tmp_dir /path/to/run_name/adapter-tmp \
+torchrun --standalone --nnodes 1 --nproc-per-node 4 vla-scripts/finetune_uav.py \
+  --vla_path /home/Newdisk/wzq/UAV-Flow-main/model \
+  --data_root_dir /home/Newdisk/wzq/UAV-Flow-main/dataset/train-data \
+  --run_root_dir /home/Newdisk/wzq/UAV-Flow-main/UAV-Finetune \
+  --adapter_tmp_dir /home/Newdisk/wzq/UAV-Flow-main/adapter-tmp \
   --lora_rank 32 \
-  --batch_size 4 \
+  --batch_size 2 \
   --grad_accumulation_steps 1 \
   --learning_rate 5e-4 \
   --image_aug False \
