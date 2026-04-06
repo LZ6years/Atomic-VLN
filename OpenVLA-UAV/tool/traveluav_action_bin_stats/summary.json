@@ -1,0 +1,277 @@
+{
+  "num_samples": 812635,
+  "per_dim": {
+    "x": {
+      "raw_min": -27.345476150512695,
+      "raw_max": 49.561824798583984,
+      "raw_mean": 4.2319512367248535,
+      "raw_std": 1.462297797203064,
+      "bin_min": 0,
+      "bin_max": 98,
+      "bin_mean": 83.32506721960044,
+      "bin_std": 26.61816069109082,
+      "count_bin_49": 1123,
+      "ratio_bin_49": 0.0013819242341272526,
+      "top_bins": [
+        {
+          "bin": 96,
+          "count": 306863
+        },
+        {
+          "bin": 97,
+          "count": 97075
+        },
+        {
+          "bin": 95,
+          "count": 87620
+        },
+        {
+          "bin": 94,
+          "count": 40671
+        },
+        {
+          "bin": 0,
+          "count": 27236
+        },
+        {
+          "bin": 93,
+          "count": 26430
+        },
+        {
+          "bin": 92,
+          "count": 18882
+        },
+        {
+          "bin": 91,
+          "count": 14321
+        },
+        {
+          "bin": 90,
+          "count": 11230
+        },
+        {
+          "bin": 89,
+          "count": 9094
+        }
+      ]
+    },
+    "y": {
+      "raw_min": -26.493154525756836,
+      "raw_max": 28.737802505493164,
+      "raw_mean": -0.0010648397728800774,
+      "raw_std": 0.45137009024620056,
+      "bin_min": 0,
+      "bin_max": 98,
+      "bin_mean": 48.99325158281393,
+      "bin_std": 4.097847243337729,
+      "count_bin_49": 651664,
+      "ratio_bin_49": 0.8019147587785415,
+      "top_bins": [
+        {
+          "bin": 49,
+          "count": 651664
+        },
+        {
+          "bin": 50,
+          "count": 27497
+        },
+        {
+          "bin": 48,
+          "count": 27220
+        },
+        {
+          "bin": 47,
+          "count": 17177
+        },
+        {
+          "bin": 51,
+          "count": 16830
+        },
+        {
+          "bin": 52,
+          "count": 7182
+        },
+        {
+          "bin": 46,
+          "count": 7165
+        },
+        {
+          "bin": 45,
+          "count": 5239
+        },
+        {
+          "bin": 53,
+          "count": 5139
+        },
+        {
+          "bin": 54,
+          "count": 3808
+        }
+      ]
+    },
+    "z": {
+      "raw_min": -17.893388748168945,
+      "raw_max": 21.363216400146484,
+      "raw_mean": 0.002385005820542574,
+      "raw_std": 1.5237194299697876,
+      "bin_min": 0,
+      "bin_max": 98,
+      "bin_mean": 49.00405224978004,
+      "bin_std": 14.923896710872038,
+      "count_bin_49": 620025,
+      "ratio_bin_49": 0.7629809200932768,
+      "top_bins": [
+        {
+          "bin": 49,
+          "count": 620025
+        },
+        {
+          "bin": 50,
+          "count": 13183
+        },
+        {
+          "bin": 1,
+          "count": 7836
+        },
+        {
+          "bin": 98,
+          "count": 7753
+        },
+        {
+          "bin": 97,
+          "count": 6348
+        },
+        {
+          "bin": 2,
+          "count": 4872
+        },
+        {
+          "bin": 48,
+          "count": 4131
+        },
+        {
+          "bin": 96,
+          "count": 3705
+        },
+        {
+          "bin": 47,
+          "count": 3695
+        },
+        {
+          "bin": 3,
+          "count": 3690
+        }
+      ]
+    },
+    "yaw": {
+      "raw_min": -3.141580104827881,
+      "raw_max": 3.141576051712036,
+      "raw_mean": -0.0002327156689716503,
+      "raw_std": 0.350385457277298,
+      "bin_min": 0,
+      "bin_max": 98,
+      "bin_mean": 48.98808444135436,
+      "bin_std": 9.705959968069985,
+      "count_bin_49": 602819,
+      "ratio_bin_49": 0.7418078227002283,
+      "top_bins": [
+        {
+          "bin": 49,
+          "count": 602819
+        },
+        {
+          "bin": 48,
+          "count": 19531
+        },
+        {
+          "bin": 50,
+          "count": 19325
+        },
+        {
+          "bin": 47,
+          "count": 11574
+        },
+        {
+          "bin": 51,
+          "count": 11326
+        },
+        {
+          "bin": 0,
+          "count": 9469
+        },
+        {
+          "bin": 98,
+          "count": 9403
+        },
+        {
+          "bin": 46,
+          "count": 8631
+        },
+        {
+          "bin": 52,
+          "count": 8569
+        },
+        {
+          "bin": 44,
+          "count": 7988
+        }
+      ]
+    }
+  },
+  "data_root": "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data",
+  "dataset_type": "traveluav",
+  "drop_last_zero": false,
+  "used_log_count": 15384,
+  "used_logs_preview": [
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/401a7907-36fe-4cc3-9831-d1ed271cec8d/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4021740c-8a0a-4d47-af37-642f00556e53/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4115e609-7446-4f0a-999b-ee089207c725/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/412946c6-8cb3-4782-b998-befb34cb58ef/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/41848ca3-a048-48bc-aafb-bbc67b531aab/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/424f2ff1-2d85-48a9-8ccd-2fc93b112630/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/428cad4c-6bd6-4788-a6d3-6c462d06d61c/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/429a2cf9-456c-4fb1-90f8-acb57980e401/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/42c0ccb5-246c-4831-9042-bc0a9b5169bf/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/443064e9-ce98-4039-913e-47907eb44728/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/44434f2d-2a9c-46ad-b64a-c1183fe4ff9f/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4495bb73-a3e4-45cd-87ec-645227890834/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/45edc348-2ce9-49a7-816a-4a52f437a174/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/46073cf5-5e06-49c8-80f5-1bc13f6db455/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4633c8fb-cc82-4a57-b7f8-62407db98a19/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4663e08a-0bea-4cc6-8c75-3122d8f7a8bc/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/473e35c4-0936-4131-873a-59b145325ec7/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/48403ae5-1f16-424b-b43d-6153704d0785/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4889ab2d-e57c-4f69-a0de-ee218bbaef7a/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/490c97b2-80d4-45e6-bea5-f64fec761bc8/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/497101bc-23d1-4432-a581-6d6ee1008cc7/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4a1157e4-0038-4972-8107-6d4cda3aa086/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4a7b4c43-a11f-425e-a2e3-dee197f0ddc0/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4ac953be-37fe-40cd-a8fc-3e7cc9a01133/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4ad421e7-3cf6-4987-939a-78c98b0705de/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4af4c110-989d-4450-ba33-c4b3b35b50d0/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4b0bdc14-261e-42db-9f10-223c1d749381/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4b4efc2d-d074-48fa-8af3-bac172a1f4fa/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4b544064-579b-4399-8f21-5fb321f4aa6e/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4ba9c1b4-ee53-44f9-951e-b60e2dc95e14/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4bee5545-0f94-4f1e-a424-0252f5ea9766/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4c3f417a-6807-43fe-b634-cbb4759c4a82/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4c74b8df-6952-4542-be2a-9ad494e4542f/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4cb41319-9ccc-4ac0-933f-df4c6390a73f/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4de2f20f-3904-45c5-9a79-3367056be361/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4e63979e-fa2c-47dc-8d2c-323169f7ff11/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4e688875-025b-42c0-bdea-0bbf14560f9e/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4ecc6ac5-ecd6-4d24-8cb3-9ba2048d9198/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4f174aea-b708-4c97-9ed0-f2a8af04114f/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4f2f99a0-8e18-4516-850e-60820ccf0780/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4f759d9f-2075-4759-a46d-33990df39390/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/4ffe86ee-7290-4228-9edb-acc8dc5872e4/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/5008d3e5-1975-45ce-a45f-78aa51416e0d/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/5029c022-d6ec-44df-a0b7-8d7a8ea75db4/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/51186a0b-8832-43c2-bec2-9aa381878c65/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/51c66065-3e2c-4975-adfe-2ce1c9c00b96/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/5298912a-b30e-4aec-bd0d-e8a1a189a645/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/534c6b5b-0d0d-4c22-9e4b-4208496ec46f/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/5383b9bf-f1d9-4ec5-b7ca-05b9f6c4c0fd/merged_data.json",
+    "/home/Newdisk/wzq/traveluav/TravelUAV/data/TravelUAV_data/BattlefieldKitDesert/53af659d-2bd6-4ba0-bd29-90a12e653236/merged_data.json"
+  ]
+}

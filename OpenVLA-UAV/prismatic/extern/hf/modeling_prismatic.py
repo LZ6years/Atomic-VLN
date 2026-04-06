@@ -24,7 +24,7 @@ import torch
 import torch.nn as nn
 import transformers
 from timm.models.vision_transformer import LayerScale
-from transformers import AutoModelForCausalLM, PretrainedConfig, PreTrainedModel
+from transformers import AutoModelForCausalLM, PretrainedConfig, PreTrainedModel, PreTrainedTokenizerBase
 from transformers.modeling_outputs import ModelOutput
 
 from .configuration_prismatic import OpenVLAConfig, PrismaticConfig
@@ -35,6 +35,9 @@ logger = logging.getLogger(__name__)
 
 # === PyTorch/HuggingFace Default IGNORE_INDEX (for CrossEntropyLoss labels)
 IGNORE_INDEX = -100
+ACTION_MIN = np.array([-1.0, -0.5, -0.2, -0.3], dtype=np.float32)
+ACTION_MAX = np.array([1.0, 0.5, 0.2, 0.3], dtype=np.float32)
+BIN_MAX = 19
 
 
 # === Utility Functions for Monkey-Patching ===
@@ -492,9 +495,14 @@ class PrismaticForConditionalGeneration(PrismaticPreTrainedModel):
 class OpenVLAForActionPrediction(PrismaticForConditionalGeneration):
     config_class: PretrainedConfig = OpenVLAConfig
 
-    def __init__(self, config: OpenVLAConfig) -> None:
+    def __init__(
+        self,
+        config: OpenVLAConfig,
+        tokenizer: Optional[PreTrainedTokenizerBase] = None,
+    ) -> None:
         super().__init__(config)
         self.norm_stats = config.norm_stats
+        self.tokenizer = tokenizer
 
         # Compute action bins
         self.bins = np.linspace(-1, 1, config.n_action_bins)
@@ -507,6 +515,10 @@ class OpenVLAForActionPrediction(PrismaticForConditionalGeneration):
         self, input_ids: Optional[torch.LongTensor] = None, unnorm_key: Optional[str] = None, **kwargs: str
     ) -> np.ndarray:
         """Thin wrapper around .generate() that decodes predicted actions and unnormalizes them."""
+        tokenizer = kwargs.pop("tokenizer", None) or self.tokenizer
+        if tokenizer is None:
+            raise ValueError("predict_action requires a tokenizer, but neither self.tokenizer nor kwargs['tokenizer'] was set.")
+
         # If the special empty token ('') does not already appear after the colon (':') token in the prompt
         # (after "OUT:" or "ASSISTANT:"), insert it to match the inputs seen at training time
         if not torch.all(input_ids[:, -1] == 29871):
@@ -514,26 +526,61 @@ class OpenVLAForActionPrediction(PrismaticForConditionalGeneration):
                 (input_ids, torch.unsqueeze(torch.Tensor([29871]).long(), dim=0).to(input_ids.device)), dim=1
             )
 
+        input_length = input_ids.shape[1]
         # Run VLA inference
-        generated_ids = self.generate(input_ids, max_new_tokens=self.get_action_dim(unnorm_key), **kwargs)
+        generated_ids = self.generate(input_ids, max_new_tokens=12, **kwargs) # 4 个数字，3 个空格，可能还有 tokenizer 的拆分开销
+    
+        generated_token_ids = generated_ids[0, input_length:].cpu().numpy()
+        generated_text = tokenizer.decode(generated_token_ids, skip_special_tokens=True).strip()
+        
+        action_bins = self._parse_action_text(generated_text)
+        
+        actions = self._dequantize_action(action_bins)
+        ## 原来分bin的逻辑
+        # # Extract predicted action tokens and translate into (normalized) continuous actions
+        # predicted_action_token_ids = generated_ids[0, -self.get_action_dim(unnorm_key) :].cpu().numpy()
+        # discretized_actions = self.vocab_size - predicted_action_token_ids
+        # discretized_actions = np.clip(discretized_actions - 1, a_min=0, a_max=self.bin_centers.shape[0] - 1)
+        # normalized_actions = self.bin_centers[discretized_actions]
 
-        # Extract predicted action tokens and translate into (normalized) continuous actions
-        predicted_action_token_ids = generated_ids[0, -self.get_action_dim(unnorm_key) :].cpu().numpy()
-        discretized_actions = self.vocab_size - predicted_action_token_ids
-        discretized_actions = np.clip(discretized_actions - 1, a_min=0, a_max=self.bin_centers.shape[0] - 1)
-        normalized_actions = self.bin_centers[discretized_actions]
+        # # Unnormalize actions
+        # action_norm_stats = self.get_action_stats(unnorm_key)
+        # mask = action_norm_stats.get("mask", np.ones_like(action_norm_stats["q01"], dtype=bool))
+        # action_high, action_low = np.array(action_norm_stats["q99"]), np.array(action_norm_stats["q01"])
+        # actions = np.where(
+        #     mask,
+        #     0.5 * (normalized_actions + 1) * (action_high - action_low) + action_low,
+        #     normalized_actions,
+        # )
 
-        # Unnormalize actions
-        action_norm_stats = self.get_action_stats(unnorm_key)
-        mask = action_norm_stats.get("mask", np.ones_like(action_norm_stats["q01"], dtype=bool))
-        action_high, action_low = np.array(action_norm_stats["q99"]), np.array(action_norm_stats["q01"])
-        actions = np.where(
-            mask,
-            0.5 * (normalized_actions + 1) * (action_high - action_low) + action_low,
-            normalized_actions,
-        )
+        # print("generated_token_ids:", generated_token_ids)
+        # print("generated_text:", repr(generated_text))
+        # print("action_bins:", action_bins)
 
         return actions
+
+    @staticmethod
+    def _parse_action_text(text: str) -> np.ndarray:
+        parts = text.strip().split()
+        if len(parts) < 4:
+            raise ValueError(f"Failed to parse 4 action bins from text: {text}")
+
+        parts = parts[:4]
+        bins = np.array([int(x) for x in parts], dtype=np.int64)
+
+        if np.any(bins < 0) or np.any(bins > BIN_MAX):
+            raise ValueError(f"Action bins out of range [0, {BIN_MAX}]: {bins}")
+
+        return bins
+
+    @staticmethod
+    def _dequantize_action(action_bins: np.ndarray) -> np.ndarray:
+
+        normalized = action_bins.astype(np.float32) / BIN_MAX
+        actions = ACTION_MIN + normalized * (ACTION_MAX - ACTION_MIN)
+
+        return actions
+
 
     @staticmethod
     def _check_unnorm_key(norm_stats: Dict[str, Dict[str, Any]], unnorm_key: Optional[str]) -> str:

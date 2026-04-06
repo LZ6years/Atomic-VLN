@@ -104,6 +104,11 @@ class OpenVLAActionAgent:
         self.setup_routes()
 
     def setup_routes(self):
+        @self.app.route('/reset', methods=['POST'])
+        def reset():
+            # 目前没有持久化状态，无需特殊处理
+            return jsonify({"status_code": "success", "message": "State reset successfully"})
+
         @self.app.route('/predict', methods=['POST'])
         def predict():
             try:
@@ -124,34 +129,15 @@ class OpenVLAActionAgent:
 
                 start_time = time.time()
                 with torch.inference_mode():
-                    pred_action = self.act(image, prompt)
+                    action_tokens = self.act(image, prompt)
                 end_time = time.time()
                 log.info(f"Inference time: {end_time - start_time:.3f} seconds")
-
-                # Save raw prediction
-                pred_action = pred_action[None, :]
-                pred_action_ori = pred_action.copy()
-                log.info(f"Raw predicted action: {pred_action_ori}")
-
-                current_yaw = np.deg2rad(proprio[-1])
-                current_pos = proprio[0:3]
-                cos_yaw = np.cos(current_yaw)
-                sin_yaw = np.sin(current_yaw)
-                rot = np.array([
-                    [cos_yaw, -sin_yaw, 0],
-                    [sin_yaw, cos_yaw, 0],
-                    [0, 0, 1],
-                ])
-
-                pred_action[0, 0:3] = rot @ pred_action[0, 0:3]
-                pred_action[0, 0:3] = current_pos + pred_action[0, 0:3]
-                pred_action[0, -1] = pred_action[0, -1] + current_yaw
+                log.info(f"Predicted action tokens: {action_tokens.tolist()}")
 
                 return jsonify({
                     "status": "success",
-                    "action": pred_action.tolist(),
-                    "action_ori": pred_action_ori.tolist(),
-                    "message": "Action generated successfully",
+                    "action_tokens": action_tokens.tolist(),
+                    "message": "Action tokens generated successfully",
                 })
 
             except Exception as exc:
@@ -305,24 +291,38 @@ class OpenVLAActionAgent:
         self.app.run(host='0.0.0.0', port=self.port, threaded=False)
 
     def act(self, image, prompt):
-        """Run action inference.
+        """Run action inference and return discretized action bins.
 
         Args:
             image: PIL.Image instance
             prompt: str, prompt text
 
         Returns:
-            pred_action: [1, 4] numpy array, predicted action
+            np.ndarray: [4] action bin array in [0, 98]
         """
         inputs = self.processor(prompt, image)
         inputs = inputs.to(self.device, dtype=torch.bfloat16)
+        input_ids = inputs["input_ids"]
 
-        pred_action = self.model.predict_action(
-            **inputs,
-            unnorm_key=self.unnorm_key,
+        # Match the prompt suffix handling used by OpenVLA's predict_action implementation.
+        if not torch.all(input_ids[:, -1] == 29871):
+            empty_token = torch.tensor([[29871]], device=input_ids.device, dtype=input_ids.dtype)
+            input_ids = torch.cat((input_ids, empty_token), dim=1)
+
+        input_length = input_ids.shape[1]
+        generated_ids = self.model.generate(
+            input_ids,
+            pixel_values=inputs["pixel_values"],
+            max_new_tokens=12,
             do_sample=self.do_sample,
         )
-        return pred_action
+
+        generated_token_ids = generated_ids[0, input_length:].cpu().numpy()
+        generated_text = self.processor.tokenizer.decode(generated_token_ids, skip_special_tokens=True).strip()
+        log.info(f"Generated action text: {generated_text}")
+
+        action_bins = self.model._parse_action_text(generated_text)
+        return action_bins
 
     @staticmethod
     def to_numbered_text(steps):
@@ -342,7 +342,7 @@ def main():
     cfg = {
         ## act_model 配置
         "gpu_id": 0,
-        "model_path": "/home/Newdisk/wzq/UAV-Flow-main/model",  # Replace with the actual model path
+        "model_path": "/home/Newdisk/wzq/UAV-Flow-main/UAV-Finetune/openvla+b2+lr-0.0001+lora-r32+dropout-0.0",  # Replace with the actual model path
         "http_port": 5007,
         "unnorm_key": "sim",
         "do_sample": False,

@@ -5,6 +5,7 @@ A simple dataset class that directly matches the format required by OpenVLA trai
 """
 
 import json
+import math
 import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Union
@@ -13,14 +14,18 @@ import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import IterableDataset
-from transformers import PreTrainedTokenizerBase
+from transformers import PreTrainedTokenizerBase, AutoProcessor
 
-from prismatic.models.backbones.llm.prompting import PromptBuilder
+
+from prismatic.models.backbones.llm.prompting import PromptBuilder, PurePromptBuilder
 from prismatic.models.backbones.vision import ImageTransform
-from prismatic.vla.action_tokenizer import ActionTokenizer
 
 # HuggingFace Default / LLaMa-2 IGNORE_INDEX (for labels)
 IGNORE_INDEX = -100
+ACTION_MIN = np.array([-1.0, -0.5, -0.2, -0.3], dtype=np.float32)
+ACTION_MAX = np.array([1.0, 0.5, 0.2, 0.3], dtype=np.float32)
+BIN_MAX = 19
+
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +39,6 @@ class SimpleVLADataset(IterableDataset):
         data_path: Union[str, Path],
         image_transform: ImageTransform,
         tokenizer: PreTrainedTokenizerBase,
-        action_tokenizer: ActionTokenizer,
         prompt_builder_fn: type[PromptBuilder],
         is_train: bool = True,
         image_aug: bool = False,
@@ -46,7 +50,6 @@ class SimpleVLADataset(IterableDataset):
             data_path: Path to the dataset directory
             image_transform: Image transform pipeline
             tokenizer: Text tokenizer
-            action_tokenizer: Action tokenizer
             prompt_builder_fn: Prompt builder class/factory
             is_train: Whether the dataset is for training mode
             image_aug: Whether to enable image augmentation
@@ -54,7 +57,6 @@ class SimpleVLADataset(IterableDataset):
         self.data_path = Path(data_path)
         self.image_transform = image_transform
         self.tokenizer = tokenizer
-        self.action_tokenizer = action_tokenizer
         self.prompt_builder_fn = prompt_builder_fn
         self.is_train = is_train
         self.image_aug = image_aug
@@ -62,8 +64,8 @@ class SimpleVLADataset(IterableDataset):
         # Load all episodes
         self.episodes = self._load_data()
         
-        # Compute action statistics
-        self._compute_action_stats()
+        # # Compute action statistics
+        # self._compute_action_stats()
         
         # Collect all frames into self.samples
         self.samples = []
@@ -141,18 +143,21 @@ class SimpleVLADataset(IterableDataset):
             
             trajectory_raw[:, 3] = np.deg2rad(trajectory_raw[:, 3])  # convert yaw only
             
-            actions = np.zeros_like(trajectory)  # [T, 4]
+            
+            actions = np.zeros((len(trajectory), 4), dtype=np.float32)  # [T, 4]
             for i in range(len(trajectory) - 1):
                 current_pose = trajectory_raw[i]  # [4]
                 next_pose = trajectory_raw[i + 1]  # [4]
                 actions[i] = self._transform_to_local_frame(current_pose, next_pose)
             
             # Set the action of the last frame to zero
-            actions[-1] = np.zeros(4)
+            actions[-1] = np.zeros(4, dtype=np.float32)
             
             if actions.shape[0] == 0:
                 return None
             
+            # print(actions.shape, actions[0], actions[-1])
+
             return {
                 'image_paths': image_files,
                 'actions': actions,
@@ -210,47 +215,92 @@ class SimpleVLADataset(IterableDataset):
         logger.info(f"1st percentile (min approx): {self.action_min}")
         logger.info(f"99th percentile (max approx): {self.action_max}")
     
-    def _normalize_action(self, action: np.ndarray) -> np.ndarray:
-        """
-        Normalize action values to [-1, 1]
-        """
-        normalized_actions = 2 * (action - self.action_min) / (self.action_max - self.action_min) - 1
-        normalized_actions = np.clip(normalized_actions, -1, 1)
-        return normalized_actions
-    
+    # def _normalize_action(self, action: np.ndarray) -> np.ndarray:
+    #     """
+    #     Normalize action values to [-1, 1]
+    #     """
+    #     normalized_actions = 2 * (action - self.action_min) / (self.action_max - self.action_min) - 1
+    #     normalized_actions = np.clip(normalized_actions, -1, 1)
+    #     return normalized_actions
+
+    def _discretize_action(self, action: np.ndarray) -> np.ndarray:
+        action = action.astype(np.float32).copy()
+
+        action = np.clip(action, ACTION_MIN, ACTION_MAX)
+
+        normalized = (action - ACTION_MIN) / (ACTION_MAX - ACTION_MIN)   # [0, 1]
+        discretized = np.round(normalized * BIN_MAX).astype(np.int64)         # [0, BIN_MAX]
+
+        return discretized
+
+    def _format_action_to_text(self, action: np.ndarray) -> str:
+        return " ".join([str(x) for x in action])
+
     def __iter__(self):
         indices = np.random.permutation(len(self.samples))
         for idx in indices:
             sample = self.samples[idx]
             image = Image.open(sample['image_path']).convert('RGB')
             out = self.image_transform(image)
+
             pixel_values = out['pixel_values'][0]
             pixel_values = torch.from_numpy(pixel_values)
-            action = self._normalize_action(sample['action'])
-            # print(f"[INFO] action: {action}, action_ori: {sample['action']}")
+            action_bins = self._discretize_action(sample['action'])
+            action_text = self._format_action_to_text(action_bins)
+
+            print(f"[INFO] action_bins: {action_bins}, action_ori: {sample['action']}")
+
             proprio = sample['proprio']
             proprio = ','.join([str(round(x, 1)) for x in proprio])
             prompt_builder = self.prompt_builder_fn("openvla")
             conversation = [
                 {"from": "human", "value": f"Current State: {proprio}, What action should the uav take to {sample['instruction']}?"},
-                {"from": "gpt", "value": self.action_tokenizer(action)},
+                {"from": "gpt", "value": action_text},
             ]
             for turn in conversation:
                 prompt_builder.add_turn(turn["from"], turn["value"])
             # print(f"[INFO] prompt_builder.get_prompt(): {prompt_builder.get_prompt()}")
+            
             input_ids = self.tokenizer(prompt_builder.get_prompt(), add_special_tokens=True).input_ids
             labels = list(input_ids)
             input_ids = torch.tensor(input_ids)
             labels = torch.tensor(labels)
+            
+            answer_ids = self.tokenizer(action_text, add_special_tokens=False).input_ids
+            answer_len = len(answer_ids)
+
+            # print(f"[INFO] answer_ids: {answer_ids}")
+            
             attention_mask = torch.ones_like(input_ids)
-            labels[: -(len(action) + 1)] = IGNORE_INDEX
+            labels[: -(answer_len + 1)] = IGNORE_INDEX
             yield {
                 'pixel_values': pixel_values,
                 'input_ids': input_ids,
                 'labels': labels,
+                'action_bins': torch.tensor(action_bins, dtype=torch.long),
                 'attention_mask': attention_mask,
                 "dataset_name": "uav",
             }
 
     def __len__(self):
         return len(self.samples) 
+
+# if __name__ == "__main__":
+#     # Example usage
+#     dataset_dir = r"/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data"
+#     vla_path  = r"/home/Newdisk/wzq/UAV-Flow-main/model"
+#     prompt_builder_fn = PurePromptBuilder  # Re place with your actual PromptBuilder class
+#     processor = AutoProcessor.from_pretrained(vla_path, trust_remote_code=True)
+
+#     dataset = SimpleVLADataset(
+#         data_path=dataset_dir,
+#         prompt_builder_fn=prompt_builder_fn,
+#         tokenizer=processor.tokenizer,
+#         is_train=True,
+#         image_aug=False
+#     )
+    
+#     for i, data_item in enumerate(dataset):
+#         print(f"Data item {i}: {data_item}")
+#         if i >= 5:
+#             break

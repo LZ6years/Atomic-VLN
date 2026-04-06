@@ -155,3 +155,4 @@ wandb/
 model/
 dataset/
 test_data/
+UAV-Finetune/

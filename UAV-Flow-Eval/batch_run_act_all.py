@@ -35,7 +35,9 @@ TRAJ_IMG_SIZE_3D: Tuple[int, int] = (12, 10)
 PLOT_YAW_ARROW_MIN_LEN_2D: int = 10
 PLOT_YAW_ARROW_MIN_LEN_3D: int = 12
 
-
+ACTION_MIN = np.array([-1.0, -0.5, -0.2, -0.3], dtype=np.float32)
+ACTION_MAX = np.array([1.0, 0.5, 0.2, 0.3], dtype=np.float32)
+BIN_MAX = 19
 
 def send_prediction_request(image: Image, proprio: np.ndarray, instr: str, server_url: str) -> Optional[Dict[str, Any]]:
     """Send a request to the inference service and return JSON response.
@@ -255,6 +257,17 @@ def draw_3d_trajectory_from_log(log_path: str, save_path: str, instruction: str,
     plt.savefig(save_path)
     plt.close()
 
+def dequantize_action_bins(action_tokens: List[int]) -> List[float]:
+    if len(action_tokens) != 4:
+        raise ValueError(f"Expected 4 action tokens, got: {action_tokens}")
+    if any((x < 0 or x > BIN_MAX) for x in action_tokens):
+        raise ValueError(f"Action tokens out of range [0, 98]: {action_tokens}")
+
+    action_tokens = np.array(action_tokens, dtype=np.float32)
+    normalized = action_tokens / BIN_MAX
+    action = ACTION_MIN + normalized * (ACTION_MAX - ACTION_MIN)
+
+    return action.tolist()
 
 def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps: Optional[int], trajectory_log: List[Dict[str, Any]], server_url: str) -> None:
     """Main control loop: capture image/state, call inference, act in env, log trajectory."""
@@ -304,12 +317,15 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
                 break
             
             try:
-                action_poses = response.get('action_ori')
+                action_poses = response.get('action_tokens')
                 if not isinstance(action_poses, list) or len(action_poses) == 0:
                     logger.warning("Response 'action' is empty or invalid, stopping.")
                     break
+                
+                # 将action_poses解析出真实的指令
+                action_poses = dequantize_action_bins(action_poses)
 
-                logger.debug(f"Received {len(action_poses)} action poses: {action_poses}")
+                logger.debug(f"Received {len(action_poses)}, action poses: {action_poses}")
 
                 for i, action_pose in enumerate(action_poses):
                     if not (isinstance(action_pose, (list, tuple)) and len(action_pose) >= 4):

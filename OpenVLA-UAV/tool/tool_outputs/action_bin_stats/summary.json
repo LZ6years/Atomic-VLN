@@ -1,0 +1,277 @@
+{
+  "num_samples": 870976,
+  "per_dim": {
+    "x": {
+      "raw_min": -2.517432451248169,
+      "raw_max": 2.969409227371216,
+      "raw_mean": 0.11041974276304245,
+      "raw_std": 0.1676722913980484,
+      "bin_min": 0,
+      "bin_max": 19,
+      "bin_mean": 10.640284003233155,
+      "bin_std": 1.5460385676229174,
+      "count_bin_49": 0,
+      "ratio_bin_49": 0.0,
+      "top_bins": [
+        {
+          "bin": 10,
+          "count": 365615
+        },
+        {
+          "bin": 12,
+          "count": 175163
+        },
+        {
+          "bin": 11,
+          "count": 132213
+        },
+        {
+          "bin": 9,
+          "count": 103386
+        },
+        {
+          "bin": 13,
+          "count": 31079
+        },
+        {
+          "bin": 14,
+          "count": 19283
+        },
+        {
+          "bin": 8,
+          "count": 12112
+        },
+        {
+          "bin": 7,
+          "count": 10758
+        },
+        {
+          "bin": 15,
+          "count": 8358
+        },
+        {
+          "bin": 17,
+          "count": 2392
+        }
+      ]
+    },
+    "y": {
+      "raw_min": -2.2629733085632324,
+      "raw_max": 1.9161310195922852,
+      "raw_mean": 0.0070888688787817955,
+      "raw_std": 0.11329981684684753,
+      "bin_min": 0,
+      "bin_max": 19,
+      "bin_mean": 9.710592484752738,
+      "bin_std": 2.136437601812877,
+      "count_bin_49": 0,
+      "ratio_bin_49": 0.0,
+      "top_bins": [
+        {
+          "bin": 10,
+          "count": 309593
+        },
+        {
+          "bin": 9,
+          "count": 159422
+        },
+        {
+          "bin": 11,
+          "count": 91473
+        },
+        {
+          "bin": 8,
+          "count": 81093
+        },
+        {
+          "bin": 12,
+          "count": 49139
+        },
+        {
+          "bin": 7,
+          "count": 42200
+        },
+        {
+          "bin": 14,
+          "count": 37527
+        },
+        {
+          "bin": 5,
+          "count": 27013
+        },
+        {
+          "bin": 13,
+          "count": 25852
+        },
+        {
+          "bin": 6,
+          "count": 22741
+        }
+      ]
+    },
+    "z": {
+      "raw_min": -3.0899999141693115,
+      "raw_max": 1.0005178451538086,
+      "raw_mean": 0.00011163966701133177,
+      "raw_std": 0.02233005501329899,
+      "bin_min": 0,
+      "bin_max": 19,
+      "bin_mean": 9.961910546329635,
+      "bin_std": 1.8615082670012097,
+      "count_bin_49": 0,
+      "ratio_bin_49": 0.0,
+      "top_bins": [
+        {
+          "bin": 10,
+          "count": 794229
+        },
+        {
+          "bin": 19,
+          "count": 8010
+        },
+        {
+          "bin": 0,
+          "count": 7194
+        },
+        {
+          "bin": 9,
+          "count": 6545
+        },
+        {
+          "bin": 8,
+          "count": 4264
+        },
+        {
+          "bin": 11,
+          "count": 3977
+        },
+        {
+          "bin": 16,
+          "count": 3691
+        },
+        {
+          "bin": 18,
+          "count": 3668
+        },
+        {
+          "bin": 7,
+          "count": 3648
+        },
+        {
+          "bin": 12,
+          "count": 3569
+        }
+      ]
+    },
+    "yaw": {
+      "raw_min": -3.1391384601593018,
+      "raw_max": 3.140383720397949,
+      "raw_mean": -0.004175710491836071,
+      "raw_std": 0.10675854235887527,
+      "bin_min": 0,
+      "bin_max": 19,
+      "bin_mean": 9.455843789036667,
+      "bin_std": 1.223729096162503,
+      "count_bin_49": 0,
+      "ratio_bin_49": 0.0,
+      "top_bins": [
+        {
+          "bin": 10,
+          "count": 440941
+        },
+        {
+          "bin": 9,
+          "count": 304255
+        },
+        {
+          "bin": 8,
+          "count": 40330
+        },
+        {
+          "bin": 7,
+          "count": 24948
+        },
+        {
+          "bin": 12,
+          "count": 17318
+        },
+        {
+          "bin": 11,
+          "count": 13455
+        },
+        {
+          "bin": 6,
+          "count": 10139
+        },
+        {
+          "bin": 13,
+          "count": 5563
+        },
+        {
+          "bin": 5,
+          "count": 4911
+        },
+        {
+          "bin": 14,
+          "count": 2395
+        }
+      ]
+    }
+  },
+  "data_root": "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data",
+  "dataset_type": "uav",
+  "drop_last_zero": false,
+  "used_log_count": 13000,
+  "used_logs_preview": [
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-17-46/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-18-18/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-19-42/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-20-03/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-21-05/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-21-26/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-21-52/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-22-35/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-22-56/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-24-25/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-25-53/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-26-01/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-26-58/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-28-42/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-29-13/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-31-13/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-31-55/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-32-32/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-34-10/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-34-36/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-43-51/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-44-54/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-45-27/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_15-47-18/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-17-38/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-41-09/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-43-37/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-47-00/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-47-43/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-48-58/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-50-00/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-51-03/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-51-44/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-02_16-52-58/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-43-05/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-54-44/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-55-34/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-56-02/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-56-27/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-57-52/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-58-52/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-59-10/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_08-59-30/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-00-12/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-01-09/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-03-57/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-11-07/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-12-41/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-13-09/log.json",
+    "/home/Newdisk/wzq/UAV-Flow-main/dataset/train-data/2025-04-03_09-14-17/log.json"
+  ]
+}

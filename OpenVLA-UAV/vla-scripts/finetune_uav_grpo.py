@@ -335,13 +335,13 @@ def finetune_uav_grpo(cfg: FinetuneUAVGRPOConfig) -> None:
             load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_quant_type="nf4"
         )
 
-    processor = AutoProcessor.from_pretrained(cfg.vla_path, trust_remote_code=True)
+    processor = AutoProcessor.from_pretrained(cfg.vla_path, trust_remote_code=False)
     vla = AutoModelForVision2Seq.from_pretrained(
         cfg.vla_path,
         torch_dtype=torch.bfloat16,
         quantization_config=quantization_config,
         low_cpu_mem_usage=True,
-        trust_remote_code=True,
+        trust_remote_code=False,
     )
     if cfg.use_quantization:
         vla = prepare_model_for_kbit_training(vla)
@@ -364,7 +364,7 @@ def finetune_uav_grpo(cfg: FinetuneUAVGRPOConfig) -> None:
         torch_dtype=torch.bfloat16,
         quantization_config=quantization_config,
         low_cpu_mem_usage=True,
-        trust_remote_code=True,
+        trust_remote_code=False,
     )
     if not cfg.use_quantization:
         ref_vla = ref_vla.to(device_id)
