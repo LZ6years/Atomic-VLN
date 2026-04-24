@@ -248,7 +248,7 @@ class SimpleVLADataset(IterableDataset):
             action_bins = self._discretize_action(sample['action'])
             action_text = self._format_action_to_text(action_bins)
 
-            print(f"[INFO] action_bins: {action_bins}, action_ori: {sample['action']}")
+            # print(f"[INFO] action_bins: {action_bins}, action_ori: {sample['action']}")
 
             proprio = sample['proprio']
             proprio = ','.join([str(round(x, 1)) for x in proprio])

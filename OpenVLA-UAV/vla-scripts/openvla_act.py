@@ -342,7 +342,7 @@ def main():
     cfg = {
         ## act_model 配置
         "gpu_id": 0,
-        "model_path": "/home/Newdisk/wzq/UAV-Flow-main/UAV-Finetune/openvla+b2+lr-0.0001+lora-r32+dropout-0.0",  # Replace with the actual model path
+        "model_path": "/home/Newdisk/wzq/data/UAV-Flow-main/UAV-Finetune/openvla+b16+lr-0.0001+lora-r64+a128+dropout-0.05--100000_chkpt+b16+lr-0.0002+lora-r64+a128+dropout-0.05--100000_chkpt",  # Replace with the actual model path
         "http_port": 5007,
         "unnorm_key": "sim",
         "do_sample": False,
@@ -357,7 +357,6 @@ def main():
         # minimax/minimax-m2.5
         """
         "test_data_dir": r"/home/Newdisk/wzq/UAV-Flow-main/OpenVLA-UAV/test_data",
-        "openai_api_key": "ms-deeb1cbc-adee-4836-8c11-d8498e891ef5",  # TODO: 你可以直接填，也可以用环境变量 OPENAI_API_KEY
         "openai_base_url": "https://api-inference.modelscope.cn/v1",
         "openai_model": "MiniMax/MiniMax-M2.5",
         "openai_timeout_sec": 60,

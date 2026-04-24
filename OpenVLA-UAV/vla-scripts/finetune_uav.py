@@ -154,18 +154,20 @@ class FinetuneSimpleConfig:
     vla_path: str = "openvla/openvla-7b"
     data_root_dir: Path = Path("datasets/your_dataset")
     run_root_dir: Path = Path("runs")
-    batch_size: int = 16
-    max_steps: int = 200_000
+    batch_size: int = 1
+    max_steps: int = 312800
     save_steps: int = 5000
-    warmup_ratio: float = 0.03
+    warmup_ratio: float = 0.05
     max_grad_norm: float = 1.0
     learning_rate: float = 1e-4
-    grad_accumulation_steps: int = 1
+    weight_decay: float = 0.03
+    grad_accumulation_steps: int = 8
     image_aug: bool = False
-    save_latest_checkpoint_only: bool = True
+    save_latest_checkpoint_only: bool = False
     use_lora: bool = True
-    lora_rank: int = 32
-    lora_dropout: float = 0.0
+    lora_rank: int = 64
+    lora_alpha: int = 128
+    lora_dropout: float = 0.05
     use_quantization: bool = False
     wandb_project: str = "openvla"
     wandb_entity: str = "your-entity"
@@ -180,13 +182,10 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
     torch.cuda.set_device(device_id := distributed_state.local_process_index)
     torch.cuda.empty_cache()
 
-    exp_id = (
-        f"{cfg.vla_path.split('/')[-1]}"
-        f"+b{cfg.batch_size * cfg.grad_accumulation_steps}"
-        f"+lr-{cfg.learning_rate}"
-    )
+    global_batch_size = cfg.batch_size * cfg.grad_accumulation_steps * distributed_state.num_processes
+    exp_id = f"{cfg.vla_path.split('/')[-1]}+b{global_batch_size}+lr-{cfg.learning_rate}"
     if cfg.use_lora:
-        exp_id += f"+lora-r{cfg.lora_rank}+dropout-{cfg.lora_dropout}"
+        exp_id += f"+lora-r{cfg.lora_rank}+a{cfg.lora_alpha}+dropout-{cfg.lora_dropout}"
     if cfg.use_quantization:
         exp_id += "+q-4bit"
     if cfg.run_id_note is not None:
@@ -207,9 +206,13 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
                 "vla_path": cfg.vla_path,
                 "data_root_dir": str(cfg.data_root_dir),
                 "batch_size": cfg.batch_size,
+                "global_batch_size": global_batch_size,
                 "learning_rate": cfg.learning_rate,
+                "weight_decay": cfg.weight_decay,
                 "max_steps": cfg.max_steps,
                 "lora_rank": cfg.lora_rank,
+                "lora_alpha": cfg.lora_alpha,
+                "lora_dropout": cfg.lora_dropout,
                 "use_lora": cfg.use_lora,
                 "use_quantization": cfg.use_quantization,
                 "image_aug": cfg.image_aug,
@@ -218,6 +221,13 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
 
     logger.info(f"Artifacts and logs will be saved to: {run_dir}")
     logger.info(f"LoRA adapter checkpoints will be saved to: {adapter_dir}")
+    logger.info(
+        "Effective global batch size: %s (per_device=%s x grad_accum=%s x world_size=%s)",
+        global_batch_size,
+        cfg.batch_size,
+        cfg.grad_accumulation_steps,
+        distributed_state.num_processes,
+    )
 
     # Register OpenVLA to Hugging Face AutoClasses
     logger.info("Registering OpenVLA with Hugging Face AutoClasses...")
@@ -242,6 +252,17 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
         low_cpu_mem_usage=True,
         trust_remote_code=True,
     )
+    for p in vla.vision_backbone.parameters():
+        p.requires_grad = False
+    vla.projector.requires_grad_(True)
+
+    # if hasattr(vla, "gradient_checkpointing_enable"):
+    #     vla.gradient_checkpointing_enable()
+    
+    # for name, p in vla.named_parameters():
+    #     if p.requires_grad:
+    #         print(name)
+
 
     # 测试是否是正确加载了模型和配置，并输出n_action_bins以验证配置是否生效
     import inspect
@@ -258,9 +279,10 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
         logger.info("Wrapping model with LoRA adapters...")
         lora_config = LoraConfig(
             r=cfg.lora_rank,
-            lora_alpha=min(cfg.lora_rank, 16),
+            lora_alpha=cfg.lora_alpha,
             lora_dropout=cfg.lora_dropout,
-            target_modules="all-linear",
+            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+            modules_to_save=["projector"],
             init_lora_weights="gaussian",
         )
         vla = get_peft_model(vla, lora_config)
@@ -268,7 +290,9 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
 
     logger.info("Building DistributedDataParallel (DDP)...")
     vla = DDP(vla, device_ids=[device_id], find_unused_parameters=True, gradient_as_bucket_view=True)
-    optimizer = AdamW([p for p in vla.parameters() if p.requires_grad], lr=cfg.learning_rate)
+    optimizer = AdamW(
+        [p for p in vla.parameters() if p.requires_grad], lr=cfg.learning_rate, weight_decay=cfg.weight_decay
+    )
     num_warmup_steps = int(cfg.max_steps * cfg.warmup_ratio)
     scheduler = get_cosine_schedule_with_warmup(
         optimizer,
@@ -379,12 +403,6 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
             # normalized_loss = loss / cfg.grad_accumulation_steps
             # normalized_loss.backward()
 
-            # 梯度裁剪
-            grad_norm = torch.nn.utils.clip_grad_norm_(
-                [p for p in vla.parameters() if p.requires_grad],
-                max_norm=cfg.max_grad_norm,
-            )
-
             text_logits = output.logits[:, num_patches:-1]
             pred_ids = text_logits.argmax(dim=-1)
             
@@ -443,7 +461,6 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
                 wandb.log(
                     {
                         "lr": current_lr,
-                        "grad_norm": float(grad_norm),
                         "train_loss": smoothened_loss,
                         "parse_success_rate": smoothened_parse_success_rate,
                         "bin_accuracy": smoothened_action_accuracy,
@@ -454,10 +471,16 @@ def finetune_simple(cfg: FinetuneSimpleConfig) -> None:
                 )
 
             if (batch_idx + 1) % cfg.grad_accumulation_steps == 0:
+                grad_norm = torch.nn.utils.clip_grad_norm_(
+                    [p for p in vla.parameters() if p.requires_grad],
+                    max_norm=cfg.max_grad_norm,
+                )
                 optimizer.step()
                 scheduler.step()
                 optimizer.zero_grad()
                 progress.update()
+            else:
+                grad_norm = torch.tensor(0.0, device=device_id)
 
             if gradient_step_idx > 0 and gradient_step_idx % cfg.save_steps == 0:
                 if distributed_state.is_main_process:

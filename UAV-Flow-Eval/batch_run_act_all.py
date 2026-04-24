@@ -34,6 +34,11 @@ TRAJ_IMG_SIZE_2D: Tuple[int, int] = (10, 10)
 TRAJ_IMG_SIZE_3D: Tuple[int, int] = (12, 10)
 PLOT_YAW_ARROW_MIN_LEN_2D: int = 10
 PLOT_YAW_ARROW_MIN_LEN_3D: int = 12
+MODEL_INTERNAL_UNIT: str = "m"
+EVAL_WORLD_UNIT: str = "cm"
+M_TO_CM: float = 100.0
+CM_TO_M: float = 0.01
+MODEL_TO_EVAL_SCALE: float = M_TO_CM if MODEL_INTERNAL_UNIT == "m" else 1.0
 
 ACTION_MIN = np.array([-1.0, -0.5, -0.2, -0.3], dtype=np.float32)
 ACTION_MAX = np.array([1.0, 0.5, 0.2, 0.3], dtype=np.float32)
@@ -261,11 +266,13 @@ def dequantize_action_bins(action_tokens: List[int]) -> List[float]:
     if len(action_tokens) != 4:
         raise ValueError(f"Expected 4 action tokens, got: {action_tokens}")
     if any((x < 0 or x > BIN_MAX) for x in action_tokens):
-        raise ValueError(f"Action tokens out of range [0, 98]: {action_tokens}")
+        raise ValueError(f"Action tokens out of range [0, {BIN_MAX}]: {action_tokens}")
 
     action_tokens = np.array(action_tokens, dtype=np.float32)
     normalized = action_tokens / BIN_MAX
     action = ACTION_MIN + normalized * (ACTION_MAX - ACTION_MIN)
+    # Treat the center-adjacent token 10 as an exact stop token during evaluation.
+    action[action_tokens == 10] = 0.0
 
     return action.tolist()
 
@@ -279,14 +286,17 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
     time.sleep(SLEEP_AFTER_RESET_S)
     image = env.unwrapped.unrealcv.get_image(0, 'lit')
     
-    current_pose: List[float] = [0, 0, 0, 0]
+    # Model-side pose stays in the unit system used during training/inference.
+    current_pose_model: List[float] = [0, 0, 0, 0]
+    # Evaluation/UE side pose is kept in centimeters to match UE and metric.py.
+    current_pose_cm: List[float] = [0, 0, 0, 0]
     logger.info('Start control loop!')
-    last_pose: Optional[List[float]] = None
+    last_action: Optional[List[float]] = None
     small_count = 0
     step_count = 0
 
-    def transform_to_global(x: float, y: float, initial_yaw: float) -> Tuple[float, float]:
-        theta = np.radians(initial_yaw)
+    def rotate_xy(x: float, y: float, yaw_deg: float) -> Tuple[float, float]:
+        theta = np.radians(yaw_deg)
         cos_theta = np.cos(theta)
         sin_theta = np.sin(theta)
         global_x = x * cos_theta - y * sin_theta
@@ -302,11 +312,15 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
     try:
         while True:
             set_cam(env)
-            logger.debug(f"current_pose: {current_pose}")
+            logger.debug(
+                "current_pose_model=%s current_pose_cm=%s",
+                current_pose_model,
+                current_pose_cm,
+            )
             t1 = time.time()
             response = send_prediction_request(
                 image=Image.fromarray(image),
-                proprio=np.array(current_pose),
+                proprio=np.array(current_pose_model, dtype=np.float32),
                 instr=instruction,
                 server_url=server_url
             )
@@ -317,58 +331,88 @@ def control_loop(initial_pos: List[float], env: Any, instruction: str, max_steps
                 break
             
             try:
-                action_poses = response.get('action_tokens')
-                if not isinstance(action_poses, list) or len(action_poses) == 0:
-                    logger.warning("Response 'action' is empty or invalid, stopping.")
+                action_tokens = response.get('action_tokens')
+                if not isinstance(action_tokens, list) or len(action_tokens) != 4:
+                    logger.warning("Response 'action_tokens' is empty or invalid, stopping.")
                     break
-                
-                # 将action_poses解析出真实的指令
-                action_poses = dequantize_action_bins(action_poses)
 
-                logger.debug(f"Received {len(action_poses)}, action poses: {action_poses}")
+                delta_model = dequantize_action_bins(action_tokens)
+                delta_model_x = float(delta_model[0])
+                delta_model_y = float(delta_model[1])
+                delta_model_z = float(delta_model[2])
+                delta_yaw_deg = normalize_angle(float(np.degrees(delta_model[3])))
 
-                for i, action_pose in enumerate(action_poses):
-                    if not (isinstance(action_pose, (list, tuple)) and len(action_pose) >= 4):
-                        logger.warning(f"Invalid action element at {i}: {action_pose}")
-                        continue
-                    relative_x, relative_y = float(action_pose[0]), float(action_pose[1])
-                    relative_z = float(action_pose[2])
-                    relative_yaw = float(np.degrees(action_pose[3]))
-                    relative_yaw = (relative_yaw + 180) % 360 - 180
-                    global_x, global_y = transform_to_global(relative_x, relative_y, initial_yaw)
-                    absolute_yaw = normalize_angle(relative_yaw + initial_yaw)
-                    absolute_pos = [
-                        global_x + initial_x,
-                        global_y + initial_y,
-                        relative_z + initial_z,
-                        absolute_yaw
-                    ]
-                    env.unwrapped.unrealcv.set_obj_location(env.unwrapped.player_list[0], absolute_pos[:3])
-                    env.unwrapped.unrealcv.set_rotation(env.unwrapped.player_list[0], absolute_pos[3] - 180)
-                    set_cam(env)
-                    if i == len(action_poses) - 1:
-                        current_pose = [relative_x, relative_y, relative_z, relative_yaw]
-                        image = env.unwrapped.unrealcv.get_image(0, 'lit')
-                        try:
-                            cv2.imwrite(DEBUG_IMAGE_PATH, image)
-                        except Exception as e:
-                            logger.debug(f"Failed to write debug image: {e}")
+                delta_cm = [
+                    delta_model_x * MODEL_TO_EVAL_SCALE,
+                    delta_model_y * MODEL_TO_EVAL_SCALE,
+                    delta_model_z * MODEL_TO_EVAL_SCALE,
+                    delta_yaw_deg,
+                ]
 
-                    step_count += 1
-                    trajectory_log.append({'state': [[relative_x, relative_y, relative_z], [0, relative_yaw, 0]]})
-                    pose_now = [relative_x, relative_y, relative_z, relative_yaw]
-                    
-                    if last_pose is not None:
-                        diffs = [abs(a - b) for a, b in zip(pose_now, last_pose)]
-                        if all(d < ACTION_SMALL_DELTA_POS for d in diffs[:3]) and diffs[3] < ACTION_SMALL_DELTA_YAW:
-                            small_count += 1
-                        else:
-                            small_count = 0
-                        if small_count >= ACTION_SMALL_STEPS:
-                            logger.info(f"Detected x,y,z,yaw continuous {ACTION_SMALL_STEPS} steps change is very small, automatically end task.")
-                            return
-                    last_pose = pose_now
-                    time.sleep(0.1)
+                logger.debug(
+                    "Received action_tokens=%s delta_model=%s delta_cm=%s current_pose_model=%s current_pose_cm=%s",
+                    action_tokens,
+                    [delta_model_x, delta_model_y, delta_model_z, delta_yaw_deg],
+                    delta_cm,
+                    current_pose_model,
+                    current_pose_cm,
+                )
+
+                delta_model_local0_x, delta_model_local0_y = rotate_xy(
+                    delta_model_x, delta_model_y, current_pose_model[3]
+                )
+                delta_cm_local0_x, delta_cm_local0_y = rotate_xy(
+                    delta_cm[0], delta_cm[1], current_pose_cm[3]
+                )
+
+                next_model_x = current_pose_model[0] + delta_model_local0_x
+                next_model_y = current_pose_model[1] + delta_model_local0_y
+                next_model_z = current_pose_model[2] + delta_model_z
+                next_model_yaw = normalize_angle(current_pose_model[3] + delta_yaw_deg)
+
+                next_cm_x = current_pose_cm[0] + delta_cm_local0_x
+                next_cm_y = current_pose_cm[1] + delta_cm_local0_y
+                next_cm_z = current_pose_cm[2] + delta_cm[2]
+                next_cm_yaw = normalize_angle(current_pose_cm[3] + delta_yaw_deg)
+
+                world_x, world_y = rotate_xy(next_cm_x, next_cm_y, initial_yaw)
+                absolute_yaw = normalize_angle(initial_yaw + next_cm_yaw)
+                absolute_pos = [
+                    world_x + initial_x,
+                    world_y + initial_y,
+                    next_cm_z + initial_z,
+                    absolute_yaw
+                ]
+                env.unwrapped.unrealcv.set_obj_location(env.unwrapped.player_list[0], absolute_pos[:3])
+                env.unwrapped.unrealcv.set_rotation(env.unwrapped.player_list[0], absolute_pos[3] - 180)
+                set_cam(env)
+
+                current_pose_model = [next_model_x, next_model_y, next_model_z, next_model_yaw]
+                current_pose_cm = [next_cm_x, next_cm_y, next_cm_z, next_cm_yaw]
+                image = env.unwrapped.unrealcv.get_image(0, 'lit')
+                try:
+                    cv2.imwrite(DEBUG_IMAGE_PATH, image)
+                except Exception as e:
+                    logger.debug(f"Failed to write debug image: {e}")
+
+                step_count += 1
+                trajectory_log.append({'state': [[next_cm_x, next_cm_y, next_cm_z], [0, next_cm_yaw, 0]]})
+                action_now = delta_cm
+
+                if last_action is not None:
+                    diffs = [abs(a - b) for a, b in zip(action_now, last_action)]
+                    if all(d < ACTION_SMALL_DELTA_POS for d in diffs[:3]) and diffs[3] < ACTION_SMALL_DELTA_YAW:
+                        small_count += 1
+                    else:
+                        small_count = 0
+                    if small_count >= ACTION_SMALL_STEPS:
+                        logger.info(
+                            f"Detected x,y,z,yaw continuous {ACTION_SMALL_STEPS} steps change is very small, automatically end task."
+                        )
+                        return
+                last_action = action_now
+                time.sleep(0.1)
+
                 if max_steps is not None and step_count >= max_steps:
                     logger.info(f"Already inferred {max_steps} steps, automatically switch to next task.")
                     break
@@ -451,7 +495,7 @@ if __name__ == '__main__':
     DEFAULT_TIME_DILATION = 10
     DEFAULT_SEED = 0
     DEFAULT_JSON_FOLDER = r'./test_jsons'
-    DEFAULT_IMAGES_DIR = f'./results/{DEFAULT_ENV_ID}/openvla'
+    DEFAULT_IMAGES_DIR = f'./results/{DEFAULT_ENV_ID}/openvla-visBackbone-freeze-loss-head-7day'
     DEFAULT_SERVER_PORT = 5007
     DEFAULT_MAX_STEPS = 100
     DEFAULT_INSTRUCTION_TYPE = "instruction"

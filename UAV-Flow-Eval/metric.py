@@ -4,6 +4,10 @@ import os
 from scipy.spatial.distance import cdist
 import sys
 
+MODEL_LOG_UNIT = "cm"
+GT_UNIT = "cm"
+CM_TO_M = 0.01
+
 
 def _print_table(headers, rows, align=None):
     """Print a clean ASCII table.
@@ -55,8 +59,10 @@ def get_gt_states_from_rule_log(gt_path):
 def get_sampled_state6d_from_model_rule(model_path, step=5, zero_pos=False):
     """Sample 6D states from a model trajectory log.
 
-    The output vector per sample is [x, y, z, cos(roll), cos(yaw), cos(pitch)],
-    where position can be zeroed when zero_pos is True.
+    The output vector per sample is [x, y, z, cos(roll), cos(yaw), cos(pitch)].
+    Model trajectory logs are expected to store positions in centimeters and
+    are converted to meters here for metric computation. Position can be zeroed
+    when zero_pos is True.
 
     Args:
         model_path: Path to the model trajectory JSON.
@@ -73,7 +79,7 @@ def get_sampled_state6d_from_model_rule(model_path, step=5, zero_pos=False):
             if zero_pos:
                 pos = np.zeros(3)
             else:
-                pos = np.array(item['state'][0]) / 100
+                pos = np.array(item['state'][0]) * CM_TO_M
             rot = np.array(item['state'][1])
             rot_cos = np.cos(np.deg2rad(rot))
             vec = np.concatenate([pos, rot_cos])
@@ -83,6 +89,9 @@ def get_sampled_state6d_from_model_rule(model_path, step=5, zero_pos=False):
 
 def get_sampled_state6d_from_gt_rule(gt_path, step=5, max_points=20, zero_pos=False):
     """Sample 6D states from ground-truth states.
+
+    Ground-truth states are also expected to be stored in centimeters and are
+    converted to meters here for metric computation.
 
     Args:
         gt_path: Path to the ground-truth JSON file.
@@ -99,7 +108,7 @@ def get_sampled_state6d_from_gt_rule(gt_path, step=5, max_points=20, zero_pos=Fa
             if zero_pos:
                 pos = np.zeros(3)
             else:
-                pos = np.array(item[:3]) / 100
+                pos = np.array(item[:3]) * CM_TO_M
             rot = np.array(item[3:6])
             rot_cos = np.cos(np.deg2rad(rot))
             vec = np.concatenate([pos, rot_cos])
