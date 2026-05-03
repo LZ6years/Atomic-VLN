@@ -46,7 +46,7 @@
         "frame_idx": 20,
         "num_frames": 40,
         "image_path": "/home/Newdisk/wzq/data/UAV-Flow-main/dataset/train-data/2025-04-02_15-31-13/000020.jpg",
-        "instruction": "Move to the left side",
+        "instruction": "Move to the left side of tree",
         "instruction_unified": "Request to shift to face the left",
         "state": [
           -0.13857553035196618,
@@ -57,7 +57,7 @@
         "match_method": "keyword_fallback",
         "instruction_field": "instruction_unified",
         "baseline_instruction_to_use": "Request to shift to face the left",
-        "compare_instruction": "Land in front of the current target",
+        "compare_instruction": "Land in front of the tree",
         "compare_state": "",
         "compare_state_offset": "",
         "inspect_command": "python OpenVLA-UAV/tool/analysis/inspect_model_inputs.py --data-root /home/Newdisk/wzq/data/UAV-Flow-main/dataset/train-data --episode-id 2025-04-02_15-31-13 --frame-idx 20 --instruction-field instruction_unified --output-dir OpenVLA-UAV/outputs/analysis/input_inspection/turn_turn_02_train_data_2025-04-02_15-31-13 --compare-instruction 'Land in front of the current target'"
@@ -68,9 +68,9 @@
         "dataset": "sim-train-data",
         "data_root": "/home/Newdisk/wzq/data/UAV-Flow-main/dataset/sim-train-data",
         "episode_id": "2025-03-27_15-17-31",
-        "frame_idx": 10,
+        "frame_idx": 7,
         "num_frames": 21,
-        "image_path": "/home/Newdisk/wzq/data/UAV-Flow-main/dataset/sim-train-data/2025-03-27_15-17-31/000010.jpg",
+        "image_path": "/home/Newdisk/wzq/data/UAV-Flow-main/dataset/sim-train-data/2025-03-27_15-17-31/000007.jpg",
         "instruction": "Face the dog's direction.",
         "instruction_unified": "Turn to the direction of the dog.",
         "state": [
@@ -260,8 +260,8 @@
         ],
         "match_method": "keyword_fallback",
         "instruction_field": "instruction_unified",
-        "baseline_instruction_to_use": "Shift toward the right side",
-        "compare_instruction": "Land on the right side of the current target",
+        "baseline_instruction_to_use": "Shift toward the right side of tree",
+        "compare_instruction": "Land on the right side of the tree",
         "compare_state": "",
         "compare_state_offset": "",
         "inspect_command": "python OpenVLA-UAV/tool/analysis/inspect_model_inputs.py --data-root /home/Newdisk/wzq/data/UAV-Flow-main/dataset/train-data --episode-id 2025-04-02_15-31-55 --frame-idx 24 --instruction-field instruction_unified --output-dir OpenVLA-UAV/outputs/analysis/input_inspection/shift_shift_02_train_data_2025-04-02_15-31-55 --compare-instruction 'Land on the right side of the current target'"
@@ -311,7 +311,7 @@
         "match_method": "classified_instruction_exact",
         "instruction_field": "instruction_unified",
         "baseline_instruction_to_use": "Move 1.0 meters at 55 degrees to the right",
-        "compare_instruction": "Step back 4.0 meters from the person in front",
+        "compare_instruction": "Land here",
         "compare_state": "",
         "compare_state_offset": "",
         "inspect_command": "python OpenVLA-UAV/tool/analysis/inspect_model_inputs.py --data-root /home/Newdisk/wzq/data/UAV-Flow-main/dataset/sim-train-data --episode-id 2025-03-27_15-19-38 --frame-idx 3 --instruction-field instruction_unified --output-dir OpenVLA-UAV/outputs/analysis/input_inspection/shift_shift_04_sim_train_data_2025-03-27_15-19-38 --compare-instruction 'Step back 4.0 meters from the person in front'"
@@ -338,7 +338,7 @@
         "match_method": "keyword_fallback",
         "instruction_field": "instruction_unified",
         "baseline_instruction_to_use": "Request to rotate around the tree in xx direction",
-        "compare_instruction": "Move to the tree from the right side",
+        "compare_instruction": "Pass through the tree from the right side",
         "compare_state": "",
         "compare_state_offset": "",
         "inspect_command": "python OpenVLA-UAV/tool/analysis/inspect_model_inputs.py --data-root /home/Newdisk/wzq/data/UAV-Flow-main/dataset/train-data --episode-id 2025-04-02_15-26-58 --frame-idx 78 --instruction-field instruction_unified --output-dir OpenVLA-UAV/outputs/analysis/input_inspection/rotate_rotate_01_train_data_2025-04-02_15-26-58 --compare-instruction 'Move to the tree from the right side'"
@@ -363,7 +363,7 @@
         "match_method": "keyword_fallback",
         "instruction_field": "instruction_unified",
         "baseline_instruction_to_use": "Please turn clockwise for a full circle",
-        "compare_instruction": "Land in front of the current target",
+        "compare_instruction": "Move forward 4.0 meters from here",
         "compare_state": "",
         "compare_state_offset": "",
         "inspect_command": "python OpenVLA-UAV/tool/analysis/inspect_model_inputs.py --data-root /home/Newdisk/wzq/data/UAV-Flow-main/dataset/train-data --episode-id 2025-04-02_15-28-42 --frame-idx 39 --instruction-field instruction_unified --output-dir OpenVLA-UAV/outputs/analysis/input_inspection/rotate_rotate_02_train_data_2025-04-02_15-28-42 --compare-instruction 'Land in front of the current target'"
