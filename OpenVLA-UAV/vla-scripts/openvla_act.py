@@ -349,8 +349,8 @@ def main():
 
         ## instruction_splitter model 配置
         """
-        parser.add_argument("--api_key", type=str, default="sk-kjae4oWnvMfsTTpHauxK3KAuV1MOvAM3SSaIte2aX7NxkSvK", help="OpenAI 兼容 API key")
-        # sk-kjae4oWnvMfsTTpHauxK3KAuV1MOvAM3SSaIte2aX7NxkSvK
+        parser.add_argument("--api_key", type=str, default="", help="OpenAI 兼容 API key")
+
         parser.add_argument("--base_url", type=str, default="https://aiberm.com/v1", help="OpenAI 兼容 base_url")
         # https://aiberm.com/v1
         parser.add_argument("--model", type=str, default="minimax/minimax-m2.5", help="模型名")
